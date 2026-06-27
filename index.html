@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROCK CYCLE ADVENTURE - Game Edukasi Siklus Batuan</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter & Fredoka for playful but professional feel -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f7f4;
+        }
+        .font-header {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e6f4ea;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #81c784;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #66bb6a;
+        }
+        /* Glow animations */
+        .glow-green {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+        }
+        .glow-blue {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+        }
+        .glow-red {
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+        }
+        .glow-gold {
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.6);
+        }
+        /* Pulsing map nodes */
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 10px rgba(16, 185, 129, 0.5); }
+            50% { transform: scale(1.08); box-shadow: 0 0 25px rgba(16, 185, 129, 0.8); }
+        }
+        .pulse-active {
+            animation: pulseGlow 2s infinite ease-in-out;
+        }
+        /* Custom transition */
+        .page-transition {
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="overflow-x-hidden min-h-screen flex flex-col justify-between selection:bg-emerald-200">
+
+    <script>
+        // Audio Synthesis Engine using Web Audio API (No external file dependencies!)
+        const AudioEngine = {
+            ctx: null,
+            soundEnabled: true,
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            },
+            toggleSound() {
+                this.soundEnabled = !this.soundEnabled;
+                this.playClick();
+                return this.soundEnabled;
+            },
+            playClick() {
+                if (!this.soundEnabled) return;
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(150, this.ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.1);
+            },
+            playSuccess() {
+                if (!this.soundEnabled) return;
+                this.init();
+                const t = this.ctx.currentTime;
+                const chord = [261.63, 329.63, 392.00, 523.25]; // C major
+                chord.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, t + i * 0.08);
+                    gain.gain.setValueAtTime(0.08, t + i * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.005, t + i * 0.08 + 0.4);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(t + i * 0.08);
+                    osc.stop(t + i * 0.08 + 0.5);
+                });
+            },
+            playFail() {
+                if (!this.soundEnabled) return;
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(110, this.ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.3);
+            },
+            playTense() {
+                if (!this.soundEnabled) return;
+                this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(80, this.ctx.currentTime);
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.15);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.15);
+            },
+            speak(text) {
+                if (!this.soundEnabled) return;
+                window.speechSynthesis.cancel();
+                const speech = new SpeechSynthesisUtterance(text);
+                speech.lang = 'id-ID';
+                speech.rate = 1.0;
+                window.speechSynthesis.speak(speech);
+            }
+        };
+    </script>
+
+    <!-- Header / Global Top Bar -->
+    <header class="bg-gradient-to-r from-emerald-800 via-amber-800 to-sky-700 text-white shadow-md p-4 flex justify-between items-center z-50">
+        <div class="flex items-center gap-3">
+            <div class="bg-white/20 p-2 rounded-xl backdrop-blur-md">
+                <i class="fa-solid fa-mountain-sun text-2xl text-amber-300"></i>
+            </div>
+            <div>
+                <h1 class="font-header font-bold text-lg md:text-xl tracking-wide">ROCK CYCLE ADVENTURE</h1>
+                <p class="text-xs text-emerald-200">IPS Geografi Kelas X SMA • Oleh Khairunnisa Maizuwardi, S.Pd, Gr</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <button onclick="toggleAudio()" id="sound-toggle-btn" class="bg-white/10 hover:bg-white/20 active:scale-95 px-3 py-2 rounded-xl flex items-center gap-2 border border-white/20 transition duration-300">
+                <i id="sound-icon" class="fa-solid fa-volume-high text-yellow-300"></i>
+                <span class="text-xs hidden sm:inline font-semibold">Suara: ON</span>
+            </button>
+            <button onclick="openTeacherDashboard()" class="bg-amber-500 hover:bg-amber-600 active:scale-95 px-3 py-2 rounded-xl flex items-center gap-2 border border-amber-400 transition duration-300">
+                <i class="fa-solid fa-chalkboard-user"></i>
+                <span class="text-xs font-semibold hidden sm:inline">Portal Guru</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area with Dynamic Section Loading -->
+    <main class="flex-grow container mx-auto px-4 py-6 max-w-6xl">
+
+        <section id="page-opening" class="page-transition block bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-emerald-700/20 my-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12">
+                <!-- Visual / Illustration Left Column -->
+                <div class="lg:col-span-5 bg-gradient-to-br from-emerald-700 via-emerald-800 to-amber-900 text-white p-8 flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute inset-0 opacity-10">
+                        <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="white" stroke-width="1"/>
+                                </pattern>
+                            </defs>
+                            <rect width="100%" height="100%" fill="url(#grid)" />
+                        </svg>
+                    </div>
+                    
+                    <div class="z-10">
+                        <span class="bg-amber-400 text-amber-950 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Edisi Merdeka Belajar</span>
+                        <h2 class="font-header text-3xl md:text-4xl font-bold mt-4 text-yellow-300 leading-tight">Jelajahi Misteri di Bawah Kerak Bumi!</h2>
+                        <p class="text-emerald-100 text-sm mt-3 leading-relaxed">
+                            Bantu Profesor Geo berpetualang ke kawah gunung api, gua sedimen terdalam, hingga sabuk metamorfosis ekstrem untuk mengungkap rahasia Siklus Batuan.
+                        </p>
+                    </div>
+
+                    <!-- Geologist AI Visual Illustration -->
+                    <div class="my-8 flex justify-center z-10">
+                        <svg class="w-48 h-48 drop-shadow-2xl animate-bounce" style="animation-duration: 4s;" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Background glow -->
+                            <circle cx="100" cy="100" r="80" fill="#34d399" fill-opacity="0.2"/>
+                            <!-- Rocky Terrain -->
+                            <path d="M30 150 L80 110 L120 140 L170 90 L200 150 Z" fill="#78350f"/>
+                            <path d="M0 160 L50 130 L100 170 L160 120 L200 160 Z" fill="#451a03"/>
+                            <!-- Scientist Character -->
+                            <!-- Hat -->
+                            <path d="M70 70 C70 50, 130 50, 130 70 Z" fill="#f59e0b"/>
+                            <ellipse cx="100" cy="72" rx="40" ry="5" fill="#d97706"/>
+                            <!-- Head/Face -->
+                            <circle cx="100" cy="88" r="16" fill="#fbcfe8"/>
+                            <!-- Glasses -->
+                            <rect x="88" y="82" width="10" height="8" rx="2" stroke="#1e293b" stroke-width="2" fill="#38bdf8" fill-opacity="0.5"/>
+                            <rect x="102" y="82" width="10" height="8" rx="2" stroke="#1e293b" stroke-width="2" fill="#38bdf8" fill-opacity="0.5"/>
+                            <line x1="98" y1="86" x2="102" y2="86" stroke="#1e293b" stroke-width="2"/>
+                            <!-- Smile & Beard -->
+                            <path d="M96 98 Q100 102 104 98" stroke="#1e293b" stroke-width="2" fill="none"/>
+                            <!-- Body/Jacket -->
+                            <path d="M80 104 L120 104 L130 140 L70 140 Z" fill="#047857"/>
+                            <!-- Geologist Hammer -->
+                            <rect x="65" y="110" width="4" height="25" fill="#94a3b8" transform="rotate(15 65 110)"/>
+                            <path d="M56 110 L72 110 L68 114 L58 114 Z" fill="#475569" transform="rotate(15 65 110)"/>
+                            <!-- Magnifying Glass -->
+                            <circle cx="135" cy="115" r="8" stroke="#f59e0b" stroke-width="2" fill="#e2e8f0"/>
+                            <line x1="140" y1="120" x2="148" y2="128" stroke="#f59e0b" stroke-width="3"/>
+                        </svg>
+                    </div>
+
+                    <div class="border-t border-emerald-600/50 pt-4 z-10 text-center lg:text-left">
+                        <span class="text-xs text-emerald-200 block">Dibuat Dengan Dukungan Kreativitas AI</span>
+                        <span class="text-xs text-yellow-300 font-semibold">Khairunnisa Maizuwardi, S.Pd, Gr © 2026</span>
+                    </div>
+                </div>
+
+                <!-- Setup & Goal Right Column -->
+                <div class="lg:col-span-7 p-8 flex flex-col justify-between">
+                    <div>
+                        <div class="text-center lg:text-left mb-6">
+                            <h1 class="font-header text-4xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-emerald-800 to-amber-800 mb-2 animate-pulse">
+                                ROCK CYCLE ADVENTURE
+                            </h1>
+                            <p class="text-amber-900 font-semibold text-sm">Media Interaktif Siklus Batuan (Beku, Sedimen, Metamorf)</p>
+                        </div>
+
+                        <!-- Learning Objectives Box -->
+                        <div class="bg-amber-50/80 rounded-2xl p-5 border border-amber-200/60 mb-6 shadow-sm">
+                            <h3 class="font-header font-bold text-amber-900 flex items-center gap-2 mb-3">
+                                <i class="fa-solid fa-graduation-cap text-lg text-emerald-600"></i>
+                                TUJUAN PEMBELAJARAN:
+                            </h3>
+                            <ul class="space-y-2 text-xs md:text-sm text-gray-700">
+                                <li class="flex items-start gap-2">
+                                    <span class="text-emerald-600 font-bold">✓</span> Mengidentifikasi jenis-jenis batuan berdasarkan proses pembentukannya.
+                                </li>
+                                <li class="flex items-start gap-2">
+                                    <span class="text-emerald-600 font-bold">✓</span> Menjelaskan tahapan perubahan batuan dalam siklus batuan secara runtut.
+                                </li>
+                                <li class="flex items-start gap-2">
+                                    <span class="text-emerald-600 font-bold">✓</span> Menganalisis faktor-faktor yang menyebabkan perubahan batuan.
+                                </li>
+                                <li class="flex items-start gap-2">
+                                    <span class="text-emerald-600 font-bold">✓</span> Menentukan jalur perubahan batuan dalam berbagai kondisi geologi.
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Student Register Form -->
+                        <div class="space-y-4">
+                            <label class="block text-gray-700 font-bold text-sm">Masukkan Namamu untuk Memulai Petualangan:</label>
+                            <div class="flex flex-col sm:flex-row gap-3">
+                                <div class="relative flex-grow">
+                                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                                        <i class="fa-solid fa-user-astronaut"></i>
+                                    </span>
+                                    <input type="text" id="student-name-input" placeholder="Ketik nama lengkapmu disini..." 
+                                           class="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-2xl focus:border-emerald-600 focus:outline-none transition duration-200 text-gray-800 font-medium text-lg">
+                                </div>
+                                <button onclick="registerStudent()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold px-6 py-3 rounded-2xl transition duration-200 shadow-md hover:shadow-emerald-300/50 flex items-center justify-center gap-2">
+                                    <span>Simpan Nama</span> <i class="fa-solid fa-circle-check"></i>
+                                </button>
+                            </div>
+                            <p id="student-saved-msg" class="text-emerald-600 font-semibold text-xs mt-1 hidden">
+                                <i class="fa-solid fa-check"></i> Nama siswa tersimpan! Klik "Mulai Petualangan" di bawah.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Action Navigation -->
+                    <div class="flex flex-col sm:flex-row gap-4 mt-8 pt-6 border-t border-gray-100">
+                        <button onclick="goToInstructions()" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-6 py-4 rounded-2xl transition flex-1 flex items-center justify-center gap-2 border border-amber-300/40">
+                            <i class="fa-solid fa-circle-info"></i> Cara Bermain
+                        </button>
+                        <button onclick="startGameAdventure()" id="start-adventure-btn" class="bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-header font-bold px-8 py-4 rounded-2xl transition duration-300 flex-[2] flex items-center justify-center gap-3 shadow-lg glow-green scale-100 hover:scale-[1.02] active:scale-95">
+                            <i class="fa-solid fa-play text-xl"></i> Mulai Petualangan
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="page-instructions" class="page-transition hidden bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-amber-700/20 my-4 p-6 md:p-8">
+            <div class="flex justify-between items-center border-b border-gray-100 pb-4 mb-6">
+                <h2 class="font-header text-2xl md:text-3xl font-bold text-amber-900 flex items-center gap-3">
+                    <i class="fa-solid fa-compass text-amber-600 animate-spin" style="animation-duration: 10s;"></i> Cara Menjelajah (Panduan Permainan)
+                </h2>
+                <button onclick="AudioEngine.speak('Selamat datang di panduan bermain Rock Cycle Adventure. Ikuti langkah mudah ini untuk menyelesaikan misi geologimu.')" 
+                        class="bg-amber-100 hover:bg-amber-200 text-amber-800 p-3 rounded-full flex items-center justify-center transition" title="Bacakan Panduan">
+                    <i class="fa-solid fa-volume-high"></i>
+                </button>
+            </div>
+
+            <!-- Steps Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <!-- Step 1 -->
+                <div class="bg-emerald-50/50 border border-emerald-100 p-5 rounded-2xl relative">
+                    <span class="absolute top-4 right-4 text-3xl font-header font-bold text-emerald-200">01</span>
+                    <div class="w-12 h-12 bg-emerald-600 text-white rounded-xl flex items-center justify-center text-lg mb-4">
+                        <i class="fa-solid fa-map-location-dot"></i>
+                    </div>
+                    <h4 class="font-header font-bold text-emerald-900 text-base mb-2">Pilih Level</h4>
+                    <p class="text-xs text-gray-600 leading-relaxed">Pilihlah level yang tersedia di peta petualangan geologi. Mulailah dari Level 1 hingga tantangan terakhir.</p>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="bg-blue-50/50 border border-blue-100 p-5 rounded-2xl relative">
+                    <span class="absolute top-4 right-4 text-3xl font-header font-bold text-blue-200">02</span>
+                    <div class="w-12 h-12 bg-blue-600 text-white rounded-xl flex items-center justify-center text-lg mb-4">
+                        <i class="fa-solid fa-brain"></i>
+                    </div>
+                    <h4 class="font-header font-bold text-blue-900 text-base mb-2">Pahami Soal</h4>
+                    <p class="text-xs text-gray-600 leading-relaxed">Setiap level memiliki jenis soal interaktif berbeda, dari pilihan ganda, benar-salah, hingga drag & drop.</p>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="bg-amber-50/50 border border-amber-100 p-5 rounded-2xl relative">
+                    <span class="absolute top-4 right-4 text-3xl font-header font-bold text-amber-200">03</span>
+                    <div class="w-12 h-12 bg-amber-600 text-white rounded-xl flex items-center justify-center text-lg mb-4">
+                        <i class="fa-solid fa-bolt"></i>
+                    </div>
+                    <h4 class="font-header font-bold text-amber-900 text-base mb-2">Kejar Skor & Waktu</h4>
+                    <p class="text-xs text-gray-600 leading-relaxed">Selesaikan pertanyaan sebelum waktu habis. Semakin tinggi tingkat kesulitan level, semakin besar poin yang diraih.</p>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="bg-purple-50/50 border border-purple-100 p-5 rounded-2xl relative">
+                    <span class="absolute top-4 right-4 text-3xl font-header font-bold text-purple-200">04</span>
+                    <div class="w-12 h-12 bg-purple-600 text-white rounded-xl flex items-center justify-center text-lg mb-4">
+                        <i class="fa-solid fa-award"></i>
+                    </div>
+                    <h4 class="font-header font-bold text-purple-900 text-base mb-2">Dapatkan Sertifikat</h4>
+                    <p class="text-xs text-gray-600 leading-relaxed">Simpan skormu langsung ke Canva Sheet yang dapat dicek oleh guru geologimu sebagai nilai tugas harian.</p>
+                </div>
+            </div>
+
+            <!-- Mini FAQ Interactive -->
+            <div class="bg-gray-50 rounded-2xl p-5 border border-gray-100">
+                <h3 class="font-header font-bold text-gray-800 flex items-center gap-2 mb-3">
+                    <i class="fa-solid fa-circle-question text-sky-600"></i> Bantuan Interaktif Singkat:
+                </h3>
+                <div class="space-y-3 text-xs md:text-sm text-gray-700">
+                    <details class="bg-white p-3 rounded-xl border border-gray-100 cursor-pointer">
+                        <summary class="font-bold text-emerald-900">Apa itu Batuan Beku, Sedimen, dan Metamorf?</summary>
+                        <p class="mt-2 text-gray-600 pl-4">
+                            - <strong>Beku:</strong> Terbentuk dari magma yang membeku.<br>
+                            - <strong>Sedimen:</strong> Terbentuk dari pengendapan partikel atau sisa organik yang mengeras.<br>
+                            - <strong>Metamorf:</strong> Terbentuk karena pengaruh suhu & tekanan sangat tinggi tanpa meleleh terlebih dahulu.
+                        </p>
+                    </details>
+                    <details class="bg-white p-3 rounded-xl border border-gray-100 cursor-pointer">
+                        <summary class="font-bold text-emerald-900">Bagaimana jika waktu saya habis saat menjawab?</summary>
+                        <p class="mt-2 text-gray-600 pl-4">Game akan secara otomatis mengunci jawaban saat ini sebagai 'Salah' dan Anda dapat menekan tombol "Pertanyaan Selanjutnya".</p>
+                    </details>
+                </div>
+            </div>
+
+            <!-- Footer Back Button -->
+            <div class="mt-8 flex justify-center">
+                <button onclick="goBackToOpening()" class="bg-amber-800 hover:bg-amber-900 active:scale-95 text-white font-bold px-8 py-3.5 rounded-2xl transition duration-200 shadow-md">
+                    <i class="fa-solid fa-arrow-left"></i> Kembali ke Menu Utama
+                </button>
+            </div>
+        </section>
+
+        <section id="page-level-select" class="page-transition hidden bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-emerald-700/20 my-4 p-6 md:p-8">
+            <!-- Progress Bar -->
+            <div class="mb-8">
+                <div class="flex justify-between items-center text-sm mb-2 text-gray-600">
+                    <span class="font-semibold"><i class="fa-solid fa-flag-checkered text-emerald-600"></i> Progress Ekspedisimu</span>
+                    <span id="level-progress-percent" class="font-bold text-emerald-700">25% Selesai</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden border">
+                    <div id="level-progress-bar" class="bg-gradient-to-r from-emerald-500 to-emerald-600 h-full transition-all duration-500" style="width: 25%;"></div>
+                </div>
+            </div>
+
+            <div class="text-center mb-8">
+                <h2 class="font-header text-3xl font-bold text-amber-900">PETA PETUALANGAN GEOLOGI</h2>
+                <p class="text-sm text-gray-600">Klik node peta di bawah untuk memulai ekspedisi ilmiah batuanmu!</p>
+            </div>
+
+            <!-- Interactive Map Graphic using Tailwind & Absolute Positioning -->
+            <div class="relative bg-gradient-to-b from-sky-100 via-amber-50 to-emerald-100 border-4 border-amber-900/10 rounded-3xl p-6 md:p-12 min-h-[400px] flex flex-col justify-center items-center gap-8 overflow-hidden shadow-inner">
+                <!-- Grid Overlay Background -->
+                <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#1e293b 1px, transparent 1px); background-size: 24px 24px;"></div>
+                
+                <!-- Path line illustration using relative SVGs behind -->
+                <div class="absolute inset-0 z-0 pointer-events-none hidden md:block">
+                    <svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <path id="map-path" d="M 150 200 Q 300 100 500 200 T 850 200" fill="none" stroke="#d97706" stroke-width="6" stroke-dasharray="10, 10" class="animate-[dash_5s_linear_infinite]" />
+                    </svg>
+                </div>
+
+                <!-- Levels Flexbox/Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 z-10 w-full max-w-4xl">
+                    <!-- Level 1 (Mudah) -->
+                    <div id="btn-level-1" onclick="startSpecificLevel(1)" class="bg-white hover:bg-emerald-50 border-4 border-emerald-500 rounded-2xl p-5 text-center cursor-pointer transition-all duration-300 transform hover:-translate-y-2 hover:shadow-xl group pulse-active">
+                        <div class="w-16 h-16 bg-emerald-500 text-white rounded-full flex items-center justify-center text-2xl mx-auto mb-3 glow-green group-hover:scale-110 transition duration-300">
+                            <i class="fa-solid fa-leaf"></i>
+                        </div>
+                        <h4 class="font-header font-bold text-emerald-800 text-lg">Level 1: MUDAH</h4>
+                        <span class="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-1 rounded-full font-bold">15 Pilihan Ganda</span>
+                        <p class="text-xs text-gray-500 mt-2">Dasar pembentukan batuan. 1 menit per soal.</p>
+                        <div id="score-badge-1" class="text-xs font-bold text-amber-900 mt-2 hidden">Skor: <span id="val-score-1">0</span></div>
+                    </div>
+
+                    <!-- Level 2 (Sedang) -->
+                    <div id="btn-level-2" onclick="startSpecificLevel(2)" class="bg-white hover:bg-sky-50 border-4 border-gray-300 rounded-2xl p-5 text-center cursor-not-allowed opacity-60 transition-all duration-300 transform hover:-translate-y-2 hover:shadow-xl group">
+                        <div id="icon-level-2" class="w-16 h-16 bg-gray-400 text-white rounded-full flex items-center justify-center text-2xl mx-auto mb-3 group-hover:scale-110 transition duration-300">
+                            <i class="fa-solid fa-lock" id="lock-2"></i>
+                        </div>
+                        <h4 class="font-header font-bold text-sky-800 text-lg">Level 2: SEDANG</h4>
+                        <span class="bg-sky-100 text-sky-800 text-xs px-2.5 py-1 rounded-full font-bold">10 Benar / Salah</span>
+                        <p class="text-xs text-gray-500 mt-2">Dinamika siklus batuan. 30 detik per soal.</p>
+                        <div id="score-badge-2" class="text-xs font-bold text-amber-900 mt-2 hidden">Skor: <span id="val-score-2">0</span></div>
+                    </div>
+
+                    <!-- Level 3 (Sulit) -->
+                    <div id="btn-level-3" onclick="startSpecificLevel(3)" class="bg-white hover:bg-rose-50 border-4 border-gray-300 rounded-2xl p-5 text-center cursor-not-allowed opacity-60 transition-all duration-300 transform hover:-translate-y-2 hover:shadow-xl group">
+                        <div id="icon-level-3" class="w-16 h-16 bg-gray-400 text-white rounded-full flex items-center justify-center text-2xl mx-auto mb-3 group-hover:scale-110 transition duration-300">
+                            <i class="fa-solid fa-lock" id="lock-3"></i>
+                        </div>
+                        <h4 class="font-header font-bold text-rose-800 text-lg">Level 3: SULIT</h4>
+                        <span class="bg-rose-100 text-rose-800 text-xs px-2.5 py-1 rounded-full font-bold">15 Drag & Drop</span>
+                        <p class="text-xs text-gray-500 mt-2">Identifikasi batuan geologi. Tanpa timer kaku.</p>
+                        <div id="score-badge-3" class="text-xs font-bold text-amber-900 mt-2 hidden">Skor: <span id="val-score-3">0</span></div>
+                    </div>
+
+                    <!-- Level 4 (Tantangan) -->
+                    <div id="btn-level-4" onclick="startSpecificLevel(4)" class="bg-white hover:bg-amber-50 border-4 border-gray-300 rounded-2xl p-5 text-center cursor-not-allowed opacity-60 transition-all duration-300 transform hover:-translate-y-2 hover:shadow-xl group">
+                        <div id="icon-level-4" class="w-16 h-16 bg-gray-400 text-white rounded-full flex items-center justify-center text-2xl mx-auto mb-3 group-hover:scale-110 transition duration-300">
+                            <i class="fa-solid fa-lock" id="lock-4"></i>
+                        </div>
+                        <h4 class="font-header font-bold text-amber-700 text-lg">Level 4: TANTANGAN</h4>
+                        <span class="bg-amber-100 text-amber-800 text-xs px-2.5 py-1 rounded-full font-bold">10 Studi Kasus</span>
+                        <p class="text-xs text-gray-500 mt-2">Analisis kritis geologi. 20 detik per soal!</p>
+                        <div id="score-badge-4" class="text-xs font-bold text-amber-900 mt-2 hidden">Skor: <span id="val-score-4">0</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Navigation -->
+            <div class="mt-8 flex justify-between items-center border-t border-gray-100 pt-6">
+                <button onclick="goBackToOpening()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold px-6 py-3 rounded-2xl transition">
+                    <i class="fa-solid fa-house"></i> Menu Utama
+                </button>
+                <div class="text-right">
+                    <span class="text-xs text-gray-500 block">Identitas Siswa Aktif:</span>
+                    <span id="active-student-lbl" class="font-bold text-emerald-800">Petualang</span>
+                </div>
+            </div>
+        </section>
+
+        <section id="page-gameplay" class="page-transition hidden bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-emerald-700/20 my-4 p-6 md:p-8">
+            <!-- Game Play Header Stats -->
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4 bg-gray-50 p-4 rounded-2xl border mb-6">
+                <div class="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
+                    <div>
+                        <span id="current-level-title" class="bg-emerald-600 text-white font-header font-bold text-xs px-3 py-1 rounded-full uppercase">LEVEL 1 - MUDAH</span>
+                        <div class="text-sm font-semibold mt-1">Soal Ke: <span id="current-q-index" class="text-lg font-bold text-emerald-700">1</span> / <span id="total-q-count">15</span></div>
+                    </div>
+                    <div class="border-l pl-4">
+                        <span class="text-xs text-gray-500 block uppercase font-bold">Skor Level</span>
+                        <span id="gameplay-score" class="text-xl font-bold text-amber-600">0</span>
+                    </div>
+                </div>
+
+                <!-- Live Timer Bar -->
+                <div class="w-full md:flex-grow md:max-w-md">
+                    <div class="flex justify-between items-center text-xs text-gray-500 mb-1">
+                        <span>Sisa Waktu:</span>
+                        <span id="timer-text" class="font-bold text-gray-700">60 Detik</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                        <div id="timer-bar" class="bg-emerald-500 h-full transition-all duration-1000" style="width: 100%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STAGE 1 & STAGE 2 & STAGE 4 QUESTION BOX -->
+            <div id="normal-question-box" class="block">
+                <div class="bg-gradient-to-r from-emerald-50 to-emerald-100/50 p-6 md:p-8 rounded-2xl border-2 border-emerald-100 mb-6 min-h-[140px] flex items-center justify-center">
+                    <p id="question-text" class="text-gray-800 font-header font-semibold text-lg md:text-xl text-center leading-relaxed">
+                        Magma yang keluar ke permukaan bumi kemudian mengalami pendinginan dan pembekuan akan membentuk...
+                    </p>
+                </div>
+
+                <!-- Answers Options (Pilihan Ganda A-E) -->
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Dynamic option buttons injected here -->
+                </div>
+            </div>
+
+            <!-- STAGE 3 SPECIFIC DRAG & DROP GAME AREA -->
+            <div id="drag-drop-game-box" class="hidden">
+                <div class="bg-gradient-to-r from-sky-50 to-emerald-50 p-6 rounded-2xl border-2 border-sky-100 mb-6 text-center">
+                    <p class="font-header font-bold text-sky-900 text-lg mb-2">Kelompokkan Batuan Berikut dengan Benar!</p>
+                    <p class="text-xs text-gray-600 mb-4">Seret / Klik batuan di bawah ini, lalu pasangkan pada kotak kategori geologi yang sesuai.</p>
+                    
+                    <!-- Dynamic Item to categorize -->
+                    <div id="draggable-items-container" class="flex justify-center items-center py-4">
+                        <div id="active-drag-item" draggable="true" ondragstart="dragItem(event)" class="bg-amber-100 border-4 border-amber-600 text-amber-900 font-header font-bold text-lg px-8 py-4 rounded-2xl cursor-grab active:cursor-grabbing shadow-lg animate-bounce inline-block">
+                            Granit
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Drop Categories (Beku, Sedimen, Metamorf) -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Igneous Category Zone -->
+                    <div ondragover="allowDrop(event)" ondrop="dropItem(event, 'Beku')" onclick="clickDropZone('Beku')" class="bg-rose-50/80 border-4 border-dashed border-rose-400 rounded-2xl p-5 text-center min-h-[160px] flex flex-col justify-between hover:bg-rose-50 transition cursor-pointer">
+                        <div>
+                            <div class="w-10 h-10 bg-rose-500 text-white rounded-full flex items-center justify-center mx-auto mb-2"><i class="fa-solid fa-fire-flame-curved"></i></div>
+                            <h4 class="font-header font-bold text-rose-900">Batuan Beku</h4>
+                            <p class="text-[10px] text-gray-500">Hasil pembekuan magma/lava</p>
+                        </div>
+                        <div id="list-beku" class="flex flex-wrap gap-1 justify-center mt-3 text-[11px] font-semibold text-rose-800"></div>
+                    </div>
+
+                    <!-- Sedimentary Category Zone -->
+                    <div ondragover="allowDrop(event)" ondrop="dropItem(event, 'Sedimen')" onclick="clickDropZone('Sedimen')" class="bg-emerald-50/80 border-4 border-dashed border-emerald-400 rounded-2xl p-5 text-center min-h-[160px] flex flex-col justify-between hover:bg-emerald-50 transition cursor-pointer">
+                        <div>
+                            <div class="w-10 h-10 bg-emerald-500 text-white rounded-full flex items-center justify-center mx-auto mb-2"><i class="fa-solid fa-layer-group"></i></div>
+                            <h4 class="font-header font-bold text-emerald-900">Batuan Sedimen</h4>
+                            <p class="text-[10px] text-gray-500">Hasil pengendapan material</p>
+                        </div>
+                        <div id="list-sedimen" class="flex flex-wrap gap-1 justify-center mt-3 text-[11px] font-semibold text-emerald-800"></div>
+                    </div>
+
+                    <!-- Metamorphic Category Zone -->
+                    <div ondragover="allowDrop(event)" ondrop="dropItem(event, 'Metamorf')" onclick="clickDropZone('Metamorf')" class="bg-purple-50/80 border-4 border-dashed border-purple-400 rounded-2xl p-5 text-center min-h-[160px] flex flex-col justify-between hover:bg-purple-50 transition cursor-pointer">
+                        <div>
+                            <div class="w-10 h-10 bg-purple-500 text-white rounded-full flex items-center justify-center mx-auto mb-2"><i class="fa-solid fa-arrows-spin"></i></div>
+                            <h4 class="font-header font-bold text-purple-900">Batuan Metamorf</h4>
+                            <p class="text-[10px] text-gray-500">Perubahan dari suhu & tekanan</p>
+                        </div>
+                        <div id="list-metamorf" class="flex flex-wrap gap-1 justify-center mt-3 text-[11px] font-semibold text-purple-800"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Global Action Navigation (Check Answer / Next) -->
+            <div class="mt-8 flex justify-between items-center border-t border-gray-100 pt-6">
+                <button onclick="abortGameplay()" class="bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold px-5 py-3 rounded-2xl transition">
+                    <i class="fa-solid fa-arrow-left"></i> Keluar Level
+                </button>
+                <button id="next-question-btn" onclick="nextQuestion()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8 py-3.5 rounded-2xl transition hidden shadow-md flex items-center gap-2">
+                    <span>Pertanyaan Selanjutnya</span> <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <section id="page-level-complete" class="page-transition hidden bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-emerald-700/20 my-4 p-8 text-center relative">
+            <!-- Confetti Canvas Background Overlay -->
+            <canvas id="confetti-canvas" class="absolute inset-0 pointer-events-none w-full h-full z-0"></canvas>
+            
+            <div class="relative z-10">
+                <div class="w-24 h-24 bg-yellow-100 rounded-full flex items-center justify-center text-5xl mx-auto mb-4 animate-bounce">
+                    🎉
+                </div>
+                
+                <h1 class="font-header text-4xl font-bold text-emerald-800 mb-2">LEVEL SELESAI!</h1>
+                <p class="text-sm text-gray-600 mb-6">Luar biasa! Misi eksplorasi ilmiah pada level ini telah tuntas.</p>
+
+                <!-- Stars Rewards container -->
+                <div class="flex justify-center gap-4 mb-6">
+                    <i id="star-1" class="fa-solid fa-star text-4xl text-gray-300"></i>
+                    <i id="star-2" class="fa-solid fa-star text-5xl text-gray-300 transform scale-110"></i>
+                    <i id="star-3" class="fa-solid fa-star text-4xl text-gray-300"></i>
+                </div>
+
+                <!-- Stats summary Card -->
+                <div class="max-w-md mx-auto bg-amber-50 rounded-2xl p-6 border border-amber-200 mb-8 shadow-sm">
+                    <span class="text-xs uppercase text-amber-700 font-bold tracking-widest block mb-2">Statistik Level Ini:</span>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="border-r border-amber-200/60">
+                            <span class="text-xs text-gray-500 block">Nama Siswa:</span>
+                            <span id="finish-student-name" class="font-bold text-gray-800 text-sm">Siswa X</span>
+                        </div>
+                        <div>
+                            <span class="text-xs text-gray-500 block">Skor Diperoleh:</span>
+                            <span id="finish-level-score" class="font-bold text-emerald-700 text-lg">0 / 0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Button to go to next level -->
+                <button onclick="goToLevelSelection()" class="bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-header font-bold px-8 py-4 rounded-2xl shadow-lg glow-green hover:scale-105 transition duration-200">
+                    <i class="fa-solid fa-map-location-dot"></i> Lanjutkan Misi di Peta Level
+                </button>
+            </div>
+        </section>
+
+        <section id="page-game-complete" class="page-transition hidden bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-amber-700/20 my-4 p-8 text-center">
+            <!-- Huge Trophy Visual Representation (SVG) -->
+            <div class="flex justify-center mb-6">
+                <svg class="w-36 h-36" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M15 20 C15 5 85 5 85 20 L80 55 C80 65 65 75 50 75 C35 75 20 65 20 55 Z" fill="#f59e0b"/>
+                    <path d="M50 75 L50 90 M35 90 L65 90" stroke="#f59e0b" stroke-width="8" stroke-linecap="round"/>
+                    <path d="M15 25 C5 25 5 45 15 45 L20 45" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>
+                    <path d="M85 25 C95 25 95 45 85 45 L80 45" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>
+                    <circle cx="50" cy="40" r="14" fill="#fef08a"/>
+                    <!-- Star graphic on trophy -->
+                    <path d="M50 31 L53 37 L59 38 L55 42 L56 48 L50 45 L44 48 L45 42 L41 38 L47 37 Z" fill="#eab308"/>
+                </svg>
+            </div>
+
+            <h1 class="font-header text-4xl md:text-5xl font-bold text-amber-800 mb-2">GEOLOGIST SEJATI!</h1>
+            <p class="text-sm text-gray-600 mb-6">Hebat! Kamu telah menyelesaikan seluruh ekspedisi geologi dan menjaga keseimbangan pengetahuan lingkungan bumi!</p>
+
+            <!-- Total Score & Performance Stats -->
+            <div class="max-w-xl mx-auto bg-emerald-50 rounded-2xl p-6 border border-emerald-200 mb-8 shadow-sm">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="border-b md:border-b-0 md:border-r border-emerald-200/60 pb-4 md:pb-0">
+                        <span class="text-xs text-gray-500 block uppercase font-bold">Total Nilai Akhir</span>
+                        <span id="final-total-score" class="text-3xl font-bold text-emerald-800">0</span>
+                    </div>
+                    <div class="border-b md:border-b-0 md:border-r border-emerald-200/60 pb-4 md:pb-0">
+                        <span class="text-xs text-gray-500 block uppercase font-bold">Misi Selesai</span>
+                        <span class="text-3xl font-bold text-sky-800">4 / 4 Level</span>
+                    </div>
+                    <div>
+                        <span class="text-xs text-gray-500 block uppercase font-bold">Gelar Siswa</span>
+                        <span class="text-sm font-bold bg-amber-200 text-amber-900 px-3 py-1 rounded-full inline-block mt-2">Duta Siklus Batuan</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button onclick="restartFullGame()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-8 py-4 rounded-2xl shadow-lg transition duration-200 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-arrow-rotate-left"></i> Main Lagi
+                </button>
+                <button onclick="openTeacherDashboard()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-8 py-4 rounded-2xl shadow-lg transition duration-200 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-chalkboard-user"></i> Portal Evaluasi Guru
+                </button>
+                <button onclick="shareGameResult()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-8 py-4 rounded-2xl shadow-lg transition duration-200 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-share-nodes"></i> Bagikan Hasil
+                </button>
+            </div>
+        </section>
+
+        <section id="teacher-portal" class="page-transition hidden bg-white rounded-3xl shadow-xl overflow-hidden border-4 border-amber-800/20 my-4 p-6 md:p-8">
+            <div class="flex justify-between items-center border-b border-gray-100 pb-4 mb-6">
+                <h2 class="font-header text-2xl font-bold text-amber-900 flex items-center gap-3">
+                    <i class="fa-solid fa-shield-halved text-amber-600"></i> Portal Evaluasi Guru & Canva Sheet Sync
+                </h2>
+                <button onclick="closeTeacherDashboard()" class="bg-gray-100 hover:bg-gray-200 text-gray-600 p-2.5 rounded-full">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Dashboard Info Banner -->
+            <div class="bg-amber-50 rounded-2xl p-5 border border-amber-200 mb-6 text-sm text-gray-700 leading-relaxed">
+                <p>
+                    <strong>Panduan Guru Geografi:</strong> Halaman ini mensimulasikan penyimpanan otomatis terintegrasi ke sistem data Canva Sheet / Google Sheet. Setiap kali siswa menyelesaikan level, nama beserta hasil ujiannya tercatat dalam sistem terdesentralisasi lokal (Persisted Local Storage).
+                </p>
+            </div>
+
+            <!-- Simulated Sheet Table -->
+            <div class="overflow-x-auto bg-white border rounded-2xl shadow-sm mb-6">
+                <table class="min-w-full text-left border-collapse">
+                    <thead class="bg-amber-800 text-white font-header text-xs md:text-sm uppercase tracking-wider">
+                        <tr>
+                            <th class="p-4">No</th>
+                            <th class="p-4">Nama Siswa</th>
+                            <th class="p-4 text-center">Lvl 1</th>
+                            <th class="p-4 text-center">Lvl 2</th>
+                            <th class="p-4 text-center">Lvl 3</th>
+                            <th class="p-4 text-center">Lvl 4</th>
+                            <th class="p-4 text-right">Total Skor</th>
+                            <th class="p-4 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teacher-data-rows" class="text-xs md:text-sm text-gray-700 divide-y">
+                        <!-- Simulated Rows -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Controls panel -->
+            <div class="flex flex-wrap gap-4 justify-between items-center">
+                <button onclick="clearSavedScores()" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold px-5 py-3 rounded-2xl transition text-xs md:text-sm">
+                    <i class="fa-solid fa-trash-can"></i> Hapus Semua Rekaman
+                </button>
+                <div class="flex gap-3">
+                    <button onclick="exportToCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-3 rounded-2xl transition text-xs md:text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-file-excel"></i> Ekspor CSV
+                    </button>
+                    <button onclick="mockCanvaLink()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-5 py-3 rounded-2xl transition text-xs md:text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-link"></i> Bagikan Link Canva Sheet
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-emerald-950 text-emerald-200 py-6 px-4 text-center text-xs border-t border-emerald-900/30">
+        <div class="max-w-4xl mx-auto space-y-2">
+            <p class="font-semibold text-emerald-100">
+                ROCK CYCLE ADVENTURE • Hak Cipta Dilindungi © 2026
+            </p>
+            <p>
+                Aplikasi ini dirancang sebagai inovasi media pembelajaran geografi berbasis web gamifikasi interaktif. 
+                Sesuai Kurikulum Merdeka, game ini membantu guru dalam menyelenggarakan asesmen formatif yang menyenangkan.
+            </p>
+            <div class="flex justify-center gap-4 text-[10px] text-emerald-400 pt-2">
+                <span><i class="fa-solid fa-robot"></i> AI Asset Generation</span>
+                <span>•</span>
+                <span><i class="fa-solid fa-code"></i> HTML5/Tailwind/WebAudio API</span>
+                <span>•</span>
+                <span><i class="fa-solid fa-user-tie"></i> Guru Kelas X SMA Geografi</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Global Game State
+        const GameState = {
+            studentName: '',
+            currentLevel: 1,
+            score: 0,
+            levelScores: { 1: 0, 2: 0, 3: 0, 4: 0 },
+            unlockedLevels: [1],
+            currentQuestionIndex: 0,
+            timeLeft: 60,
+            timerInterval: null,
+            isAnswered: false,
+            // Drag Drop matching elements (Level 3 state)
+            draggedItemValue: '',
+            lvl3CorrectCount: 0,
+            lvl3TotalItems: 15
+        };
+
+        // Level 1: Mudah (15 Multiple Choice Questions)
+        const level1Questions = [
+            {
+                q: "Magma yang keluar ke permukaan bumi kemudian mengalami pendinginan dan pembekuan akan membentuk....",
+                options: ["Batuan sedimen", "Batuan metamorf", "Batuan beku", "Mineral logam", "Tanah"],
+                ansIndex: 2
+            },
+            {
+                q: "Contoh batuan beku dalam (plutonis) yang memiliki kristal mineral kasar karena pembekuan sangat lambat adalah...",
+                options: ["Granit", "Andesit", "Obsidian", "Batu apung", "Batu pasir"],
+                ansIndex: 0
+            },
+            {
+                q: "Batuan beku luar yang terbentuk akibat pembekuan cepat lava di permukaan bumi sehingga bertekstur kaca disebut...",
+                options: ["Konglomerat", "Obsidian", "Filit", "Gneiss", "Sabak"],
+                ansIndex: 1
+            },
+            {
+                q: "Batuan sedimen yang terbentuk dari pengendapan sisa-sisa organisme laut seperti cangkang kerang adalah...",
+                options: ["Batuan sedimen klastik", "Batu gamping / kapur", "Batuan metamorf kontak", "Batu apung", "Breksi"],
+                ansIndex: 1
+            },
+            {
+                q: "Proses perubahan batuan akibat pengaruh suhu yang sangat tinggi karena letaknya dekat dengan magma disebut metamorfosis...",
+                options: ["Kontak / Termal", "Dinamo / Kataklastik", "Regional / Dinamik", "Sementasi", "Litifikasi"],
+                ansIndex: 0
+            },
+            {
+                q: "Batuan metamorf yang terbentuk dari perubahan batu sabak (slate) akibat tekanan tinggi yang terus menerus adalah...",
+                options: ["Marmer", "Kuarsit", "Filit", "Granit", "Breksi"],
+                ansIndex: 2
+            },
+            {
+                q: "Mengapa batu apung (pumice) memiliki keunikan berupa kemampuan untuk terapung di atas air?",
+                options: ["Mengandung gas helium", "Memiliki struktur kaca padat", "Terdiri dari materi organik ringan", "Memiliki rongga-rongga udara bekas kantong gas", "Terbentuk dari debu es kutub"],
+                ansIndex: 3
+            },
+            {
+                q: "Batuan sedimen klastik yang terdiri dari butiran kerikil-kerikil berbentuk bulat yang saling terekat adalah...",
+                options: ["Breksi", "Konglomerat", "Batu Bara", "Marmer", "Kuarsit"],
+                ansIndex: 1
+            },
+            {
+                q: "Batuan metamorf bernilai ekonomi tinggi bernama marmer terbentuk dari perubahan batuan asal berupa...",
+                options: ["Batu pasir", "Granit", "Batu gamping / kapur", "Batu lempung", "Obsidian"],
+                ansIndex: 2
+            },
+            {
+                q: "Gaya geologi eksternal yang berperan penting dalam pembentukan awal batuan sedimen adalah...",
+                options: ["Tekanan tektonik", "Pelapukan, erosi, dan transportasi", "Suhu magma yang membakar batuan", "Kristalisasi hidrotermal", "Sesar mendatar"],
+                ansIndex: 1
+            },
+            {
+                q: "Batuan sedimen organik yang terbentuk dari akumulasi bahan organik tumbuhan purba selama jutaan tahun adalah...",
+                options: ["Batu bara", "Konglomerat", "Andesit", "Gneiss", "Kuarsit"],
+                ansIndex: 0
+            },
+            {
+                q: "Struktur batuan metamorf yang menunjukkan adanya penjajaran mineral berlapis-lapis searah disebut...",
+                options: ["Klastik", "Amorf", "Foliasi", "Intrusif", "Piroklastik"],
+                ansIndex: 2
+            },
+            {
+                q: "Faktor utama yang menyebabkan terbentuknya batuan metamorf dinamo di wilayah patahan bumi aktif adalah...",
+                options: ["Intrusi magma suhu tinggi", "Pelapukan kimiawi intensif", "Suhu dingin ekstrem", "Tekanan yang sangat tinggi", "Aliran air sungai deras"],
+                ansIndex: 3
+            },
+            {
+                q: "Proses masuknya mineral pengikat ke dalam sela-sela batuan sedimen yang menyebabkan materialnya mengeras disebut...",
+                options: ["Pelapukan", "Erosi", "Sementasi / Diagenesis", "Peleburan", "Subduksi"],
+                ansIndex: 2
+            },
+            {
+                q: "Dalam siklus batuan, semua jenis batuan dapat kembali menjadi magma baru jika mengalami proses...",
+                options: ["Peleburan / melting akibat panas ekstrem", "Pelapukan fisika permukaan bumi", "Sementasi kimiawi bawah tanah", "Metamorfosis regional", "Erosi sungai"],
+                ansIndex: 0
+            }
+        ];
+
+        // Level 2: Sedang (10 True / False Questions)
+        const level2Questions = [
+            {
+                q: "Magma yang mengalami pendinginan dan pembekuan akan membentuk batuan beku.",
+                ans: true
+            },
+            {
+                q: "Batu marmer terbentuk karena adanya pengaruh tekanan dan suhu tinggi yang memengaruhi batu pasir.",
+                ans: false // Batu kapur
+            },
+            {
+                q: "Batuan sedimen konglomerat memiliki fragmen klastik berbentuk menyudut tajam.",
+                ans: false // Membulat, breksi yang menyudut
+            },
+            {
+                q: "Obsidian terbentuk dari pembekuan magma yang sangat lambat jauh di dalam kerak bumi.",
+                ans: false // Sangat cepat di permukaan
+            },
+            {
+                q: "Batuan sedimen organik terbentuk atas bantuan akumulasi sisa organisme hidup seperti tumbuhan purba.",
+                ans: true
+            },
+            {
+                q: "Tekanan yang sangat tinggi adalah faktor utama mutlak pembentukan batuan metamorf kontak.",
+                ans: false // Kontak dipengaruhi oleh suhu tinggi dekat magma
+            },
+            {
+                q: "Batuan metamorf regional (dinamo-termal) biasanya mencakup wilayah geografis yang luas akibat proses pembentukan pegunungan.",
+                ans: true
+            },
+            {
+                q: "Siklus batuan selalu berjalan searah secara kaku dan tidak bisa kembali berputar ke fase awal pembentukan magma.",
+                ans: false // Bisa bolak balik (saling berubah)
+            },
+            {
+                q: "Kuarsit adalah batuan metamorf non-foliasi keras yang berasal dari batu pasir.",
+                ans: true
+            },
+            {
+                q: "Pengikisan permukaan batuan oleh angin, air, atau gletser es secara alami disebut erosi.",
+                ans: true
+            }
+        ];
+
+        // Level 3: Sulit (15 Drag and Drop - Match Rocks to Classifications)
+        const level3Data = [
+            { name: "Granit", type: "Beku" },
+            { name: "Basalt", type: "Beku" },
+            { name: "Obsidian", type: "Beku" },
+            { name: "Batu Apung", type: "Beku" },
+            { name: "Andesit", type: "Beku" },
+            { name: "Konglomerat", type: "Sedimen" },
+            { name: "Batu Pasir", type: "Sedimen" },
+            { name: "Batu Gamping", type: "Sedimen" },
+            { name: "Breksi", type: "Sedimen" },
+            { name: "Batu Bara", type: "Sedimen" },
+            { name: "Marmer", type: "Metamorf" },
+            { name: "Kuarsit", type: "Metamorf" },
+            { name: "Gneiss", type: "Metamorf" },
+            { name: "Filit", type: "Metamorf" },
+            { name: "Sabak", type: "Metamorf" }
+        ];
+
+        // Level 4: Tantangan (10 Case Study Questions with short 20s timers)
+        const level4Questions = [
+            {
+                q: "Dalam pembangunan terowongan di pegunungan, para ahli menemukan batuan yang awalnya berupa batu kapur, tetapi kini memiliki struktur kristal yang padat akibat tekanan dan suhu tinggi selama jutaan tahun. Mengapa batuan tersebut dapat berubah sifat meskipun tidak mencair terlebih dahulu?",
+                options: [
+                    "A. Karena pengaruh aktivitas biologis jamur bawah tanah.",
+                    "B. Karena rekristalisasi padat akibat panas bumi dan tekanan tektonik tanpa melewati fase cair.",
+                    "C. Karena terlarut oleh air asam permukaan dan membeku kembali secara instan.",
+                    "D. Karena pendinginan mendadak setelah menyerap udara terowongan.",
+                    "E. Karena pengaruh pelapukan mekanik akibat tetesan air hujan."
+                ],
+                ansIndex: 1
+            },
+            {
+                q: "Di dekat zona subduksi lempeng tektonik, batuan sedimen di dasar samudra ikut terbawa ke kedalaman ekstrem. Apa yang paling mungkin terjadi pada batuan tersebut akibat suhu dan tekanan dinamis yang meningkat drastis sebelum meleleh?",
+                options: [
+                    "A. Menguap langsung menjadi gas belerang.",
+                    "B. Mengalami metamorfosis regional membentuk batuan foliasi seperti sekis atau gneiss.",
+                    "C. Berubah langsung menjadi batu apung yang berongga.",
+                    "D. Membeku seketika menjadi granit plutonik di permukaan laut.",
+                    "E. Mengalami pelarutan kimia membentuk stalaktit."
+                ],
+                ansIndex: 1
+            },
+            {
+                q: "Seorang geolog menemukan singkapan batuan di lereng gunung api aktif yang memiliki tekstur berongga mirip busa spons dan terasa sangat ringan. Berdasarkan karakteristik ini, bagaimana kondisi pendinginan magma saat batuan tersebut terbentuk?",
+                options: [
+                    "A. Pembekuan berjalan sangat lambat di kedalaman puluhan kilometer.",
+                    "B. Pembekuan terjadi sangat cepat di permukaan disertai pelepasan gas magma secara mendadak.",
+                    "C. Terjadi sedimentasi material lumpur sungai purba di wilayah rawa gambut.",
+                    "D. Terjadi proses rekristalisasi akibat pergeseran patahan gempa.",
+                    "E. Mengalami pelapukan biologis oleh akar tumbuhan."
+                ],
+                ansIndex: 1
+            },
+            {
+                q: "Di daerah karst (kapur) Gunungkidul, air hujan yang mengandung asam karbonat melarutkan batu gamping, mengalir melalui retakan gua, lalu mengendap kembali di langit-langit menjadi stalaktit. Proses ini termasuk pembentukan batuan jenis...",
+                options: [
+                    "A. Sedimen klastik mekanik",
+                    "B. Sedimen kimiawi (kemis)",
+                    "C. Sedimen organik biologi",
+                    "D. Beku luar piroklastik",
+                    "E. Metamorfosis termal kontak"
+                ],
+                ansIndex: 1
+            },
+            {
+                q: "Sebuah aliran sungai menunjukkan endapan pasir kasar di hulu, pasir halus di tengah, dan lumpur di muara pantai. Mengapa terjadi perbedaan ukuran pengendapan sedimen tersebut?",
+                options: [
+                    "A. Karena perbedaan suhu air memengaruhi kelarutan batu mineral.",
+                    "B. Karena energi kinetik arus air berkurang bertahap, sehingga material berat mengendap lebih dulu di hulu.",
+                    "C. Karena aktivitas penambang lokal menyaring ukuran pasir.",
+                    "D. Karena batuan induk di daerah muara semuanya lunak.",
+                    "E. Karena pengaruh pasang surut air laut yang kuat di daerah hulu."
+                ],
+                ansIndex: 1
+            },
+            {
+                q: "Di zona patahan aktif (patahan San Andreas), batuan hancur secara mekanis lalu memadat kembali akibat gesekan hebat tanpa kenaikan suhu magmatik yang signifikan. Batuan jenis apa yang dihasilkan?",
+                options: [
+                    "A. Batuan metamorf kataklastik/dinamo",
+                    "B. Batuan beku plutonis granit",
+                    "C. Batuan sedimen evaporit kimiawi",
+                    "D. Batuan beku efusif basalt",
+                    "E. Batuan sedimen organik batu bara"
+                ],
+                ansIndex: 0
+            },
+            {
+                q: "Penambangan batu bara di Sumatra menunjukkan lapisan batuan sedimen organik yang tebal di bawah tanah. Berdasarkan sejarah pembentukannya, bagaimana kondisi lingkungan purba wilayah tersebut jutaan tahun lalu?",
+                options: [
+                    "A. Gurun pasir luas yang gersang dan berangin kencang.",
+                    "B. Rawa basah tropis yang subur dan padat oleh vegetasi hutan lebat.",
+                    "C. Laut dalam berarus dingin dengan keanekaragaman moluska tinggi.",
+                    "D. Lereng pegunungan salju es kering.",
+                    "E. Kawah vulkanik belerang beracun."
+                ],
+                ansIndex: 1
+            },
+            {
+                q: "Jika sebuah batuan sekis mika terus mengalami peningkatan suhu dan tekanan tektonik hingga melebihi titik leburnya di dalam mantel bumi, siklus geologi apa yang segera terjadi setelahnya?",
+                options: [
+                    "A. Pembentukan batu pasir klastik baru di pantai.",
+                    "B. Peleburan sempurna menjadi magma cair pijar.",
+                    "C. Diagenesis langsung menjadi batu kapur.",
+                    "D. Penguapan mineral menjadi uap air murni.",
+                    "E. Pembentukan tanah humus subur."
+                ],
+                ansIndex: 1
+            },
+            {
+                q: "Mengapa batuan granit yang terbentuk jauh di kedalaman bumi kemudian dapat mudah retak dan pecah ketika tersingkap ke permukaan bukit akibat erosi?",
+                options: [
+                    "A. Karena dekompresi (penurunan tekanan ekstrem beban di atasnya) dan ekspansi termal siang-malam.",
+                    "B. Karena bereaksi asam kuat langsung dengan gas nitrogen atmosfer bebas.",
+                    "C. Karena mineral kuarsa langsung mencair di bawah pancaran sinar ultraviolet matahari.",
+                    "D. Karena dimakan oleh mikroorganisme tanah yang mengeluarkan racun logam.",
+                    "E. Karena ditarik oleh daya gravitasi inti bumi yang berubah dinamis."
+                ],
+                ansIndex: 0
+            },
+            {
+                q: "Seorang petani di lereng gunung api menyadari ladangnya sangat subur akibat tanah vulkanis. Proses geologi apa dalam siklus batuan yang mengubah batu lava keras menjadi tanah bernilai hara tinggi?",
+                options: [
+                    "A. Metamorfosis termal",
+                    "B. Pelapukan mekanis, kimiawi, dan biologis",
+                    "C. Diagenesis dan sedimentasi laut",
+                    "D. Intrusi magma plutonis dalam",
+                    "E. Litifikasi kompresi material"
+                ],
+                ansIndex: 1
+            }
+        ];
+    </script>
+
+    <script>
+        // Init functions on load
+        window.onload = function() {
+            // Load saved scores to simulated portal
+            renderTeacherDashboard();
+            
+            // Highlight saved student if any in localStorage
+            const saved = localStorage.getItem('r_adventure_student');
+            if (saved) {
+                document.getElementById('student-name-input').value = saved;
+                GameState.studentName = saved;
+                document.getElementById('student-saved-msg').classList.remove('hidden');
+                document.getElementById('active-student-lbl').innerText = saved;
+            }
+        };
+
+        function registerStudent() {
+            const name = document.getElementById('student-name-input').value.trim();
+            if (name === "") {
+                alertBox("Silakan masukkan nama lengkapmu terlebih dahulu!");
+                return;
+            }
+            GameState.studentName = name;
+            localStorage.setItem('r_adventure_student', name);
+            document.getElementById('student-saved-msg').classList.remove('hidden');
+            document.getElementById('active-student-lbl').innerText = name;
+            AudioEngine.playSuccess();
+        }
+
+        function startGameAdventure() {
+            AudioEngine.playClick();
+            if (!GameState.studentName) {
+                const nameInput = document.getElementById('student-name-input').value.trim();
+                if (nameInput === "") {
+                    alertBox("Namamu belum diisi. Masukkan nama agar skormu tercatat di Portal Evaluasi Guru.");
+                    return;
+                }
+                GameState.studentName = nameInput;
+                localStorage.setItem('r_adventure_student', nameInput);
+            }
+            showPage('page-level-select');
+            updateLevelMapButtons();
+        }
+
+        function goToInstructions() {
+            AudioEngine.playClick();
+            showPage('page-instructions');
+        }
+
+        function goBackToOpening() {
+            AudioEngine.playClick();
+            showPage('page-opening');
+        }
+
+        function showPage(pageId) {
+            const pages = ['page-opening', 'page-instructions', 'page-level-select', 'page-gameplay', 'page-level-complete', 'page-game-complete', 'teacher-portal'];
+            pages.forEach(p => {
+                document.getElementById(p).classList.add('hidden');
+            });
+            document.getElementById(pageId).classList.remove('hidden');
+        }
+
+        // Toggle Audio Helper
+        function toggleAudio() {
+            const enabled = AudioEngine.toggleSound();
+            const icon = document.getElementById('sound-icon');
+            const btn = document.getElementById('sound-toggle-btn');
+            if (enabled) {
+                icon.className = "fa-solid fa-volume-high text-yellow-300";
+                btn.querySelector('span').innerText = "Suara: ON";
+            } else {
+                icon.className = "fa-solid fa-volume-xmark text-gray-400";
+                btn.querySelector('span').innerText = "Suara: OFF";
+            }
+        }
+
+        // Custom Modal Alert replacement (Never use window.alert!)
+        function alertBox(message) {
+            // Create a temporary modern alert modal inside container
+            const div = document.createElement('div');
+            div.className = "fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[9999] p-4";
+            div.innerHTML = `
+                <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border-2 border-emerald-500 transform scale-95 transition-all duration-300">
+                    <div class="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto mb-4 text-xl">
+                        <i class="fa-solid fa-circle-info"></i>
+                    </div>
+                    <p class="text-gray-700 font-medium mb-6">${message}</p>
+                    <button id="alert-ok-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded-xl w-full transition">OK</button>
+                </div>
+            `;
+            document.body.appendChild(div);
+            AudioEngine.playClick();
+            
+            div.querySelector('#alert-ok-btn').onclick = function() {
+                AudioEngine.playClick();
+                div.remove();
+            };
+        }
+    </script>
+
+    <script>
+        function updateLevelMapButtons() {
+            const progressPercent = ((GameState.unlockedLevels.length - 1) / 4) * 100;
+            document.getElementById('level-progress-percent').innerText = `${progressPercent}% Ekspedisi Selesai`;
+            document.getElementById('level-progress-bar').style.width = `${progressPercent}%`;
+
+            // Setup level 2 unlock
+            if (GameState.unlockedLevels.includes(2)) {
+                const b2 = document.getElementById('btn-level-2');
+                b2.className = "bg-white hover:bg-sky-50 border-4 border-sky-500 rounded-2xl p-5 text-center cursor-pointer transition-all duration-300 transform hover:-translate-y-2 hover:shadow-xl group";
+                document.getElementById('icon-level-2').className = "w-16 h-16 bg-sky-500 text-white rounded-full flex items-center justify-center text-2xl mx-auto mb-3 glow-blue group-hover:scale-110 transition duration-300";
+                document.getElementById('lock-2').className = "fa-solid fa-water";
+                document.getElementById('score-badge-1').classList.remove('hidden');
+                document.getElementById('val-score-1').innerText = GameState.levelScores[1];
+            }
+            // Setup level 3 unlock
+            if (GameState.unlockedLevels.includes(3)) {
+                const b3 = document.getElementById('btn-level-3');
+                b3.className = "bg-white hover:bg-rose-50 border-4 border-rose-500 rounded-2xl p-5 text-center cursor-pointer transition-all duration-300 transform hover:-translate-y-2 hover:shadow-xl group";
+                document.getElementById('icon-level-3').className = "w-16 h-16 bg-rose-500 text-white rounded-full flex items-center justify-center text-2xl mx-auto mb-3 glow-red group-hover:scale-110 transition duration-300";
+                document.getElementById('lock-3').className = "fa-solid fa-mountain";
+                document.getElementById('score-badge-2').classList.remove('hidden');
+                document.getElementById('val-score-2').innerText = GameState.levelScores[2];
+            }
+            // Setup level 4 unlock
+            if (GameState.unlockedLevels.includes(4)) {
+                const b4 = document.getElementById('btn-level-4');
+                b4.className = "bg-white hover:bg-amber-50 border-4 border-amber-500 rounded-2xl p-5 text-center cursor-pointer transition-all duration-300 transform hover:-translate-y-2 hover:shadow-xl group pulse-active";
+                document.getElementById('icon-level-4').className = "w-16 h-16 bg-amber-500 text-white rounded-full flex items-center justify-center text-2xl mx-auto mb-3 glow-gold group-hover:scale-110 transition duration-300";
+                document.getElementById('lock-4').className = "fa-solid fa-fire";
+                document.getElementById('score-badge-3').classList.remove('hidden');
+                document.getElementById('val-score-3').innerText = GameState.levelScores[3];
+            }
+            // Display final level 4 scores if complete
+            if (GameState.levelScores[4] > 0) {
+                document.getElementById('score-badge-4').classList.remove('hidden');
+                document.getElementById('val-score-4').innerText = GameState.levelScores[4];
+            }
+        }
+
+        function startSpecificLevel(lvlNum) {
+            if (!GameState.unlockedLevels.includes(lvlNum)) {
+                alertBox("Level ini masih terkunci! Selesaikan level sebelumnya untuk membukanya.");
+                return;
+            }
+            AudioEngine.playClick();
+            GameState.currentLevel = lvlNum;
+            GameState.currentQuestionIndex = 0;
+            GameState.score = 0;
+            document.getElementById('gameplay-score').innerText = '0';
+            
+            // Show gameplay view
+            showPage('page-gameplay');
+            setupLevelUI();
+            loadQuestion();
+        }
+
+        function setupLevelUI() {
+            const titleEl = document.getElementById('current-level-title');
+            if (GameState.currentLevel === 1) {
+                titleEl.innerText = "LEVEL 1 - MUDAH (Pilihan Ganda)";
+                titleEl.className = "bg-emerald-600 text-white font-header font-bold text-xs px-3 py-1 rounded-full uppercase";
+                document.getElementById('total-q-count').innerText = "15";
+                document.getElementById('normal-question-box').classList.remove('hidden');
+                document.getElementById('drag-drop-game-box').classList.add('hidden');
+            } else if (GameState.currentLevel === 2) {
+                titleEl.innerText = "LEVEL 2 - SEDANG (Benar / Salah)";
+                titleEl.className = "bg-sky-600 text-white font-header font-bold text-xs px-3 py-1 rounded-full uppercase";
+                document.getElementById('total-q-count').innerText = "10";
+                document.getElementById('normal-question-box').classList.remove('hidden');
+                document.getElementById('drag-drop-game-box').classList.add('hidden');
+            } else if (GameState.currentLevel === 3) {
+                titleEl.innerText = "LEVEL 3 - SULIT (Pengelompokan Batuan)";
+                titleEl.className = "bg-rose-600 text-white font-header font-bold text-xs px-3 py-1 rounded-full uppercase";
+                document.getElementById('total-q-count').innerText = "15";
+                document.getElementById('normal-question-box').classList.add('hidden');
+                document.getElementById('drag-drop-game-box').classList.remove('hidden');
+            } else if (GameState.currentLevel === 4) {
+                titleEl.innerText = "LEVEL 4 - TANTANGAN (Studi Kasus Analitis)";
+                titleEl.className = "bg-amber-600 text-white font-header font-bold text-xs px-3 py-1 rounded-full uppercase";
+                document.getElementById('total-q-count').innerText = "10";
+                document.getElementById('normal-question-box').classList.remove('hidden');
+                document.getElementById('drag-drop-game-box').classList.add('hidden');
+            }
+        }
+    </script>
+
+    <script>
+        function loadQuestion() {
+            GameState.isAnswered = false;
+            document.getElementById('next-question-btn').classList.add('hidden');
+            
+            clearInterval(GameState.timerInterval);
+
+            const qIndex = GameState.currentQuestionIndex;
+            document.getElementById('current-q-index').innerText = qIndex + 1;
+
+            if (GameState.currentLevel === 1) {
+                // MCQ - Level 1
+                const qData = level1Questions[qIndex];
+                document.getElementById('question-text').innerText = qData.q;
+                
+                // Set timer
+                GameState.timeLeft = 60;
+                startTimer();
+
+                const optsContainer = document.getElementById('options-container');
+                optsContainer.innerHTML = '';
+                qData.options.forEach((opt, idx) => {
+                    optsContainer.innerHTML += `
+                        <button onclick="checkMCQAnswer(${idx})" id="opt-${idx}" class="text-left bg-white hover:bg-emerald-50 active:scale-[0.98] text-gray-800 font-semibold p-4 rounded-2xl border-2 border-gray-100 transition duration-200 flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-sm uppercase">${String.fromCharCode(65 + idx)}</span>
+                            <span class="text-xs md:text-sm flex-grow">${opt}</span>
+                        </button>
+                    `;
+                });
+            } else if (GameState.currentLevel === 2) {
+                // T/F - Level 2
+                const qData = level2Questions[qIndex];
+                document.getElementById('question-text').innerText = qData.q;
+                
+                GameState.timeLeft = 30;
+                startTimer();
+
+                const optsContainer = document.getElementById('options-container');
+                optsContainer.innerHTML = `
+                    <button onclick="checkTFAnswer(true)" id="opt-true" class="bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-900 border-2 border-emerald-200 font-header font-bold text-lg p-6 rounded-2xl transition duration-200 flex flex-col items-center justify-center gap-2">
+                        <i class="fa-regular fa-circle-check text-4xl"></i>
+                        <span>BENAR</span>
+                    </button>
+                    <button onclick="checkTFAnswer(false)" id="opt-false" class="bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-900 border-2 border-rose-200 font-header font-bold text-lg p-6 rounded-2xl transition duration-200 flex flex-col items-center justify-center gap-2">
+                        <i class="fa-regular fa-circle-xmark text-4xl"></i>
+                        <span>SALAH</span>
+                    </button>
+                `;
+            } else if (GameState.currentLevel === 3) {
+                // Drag and Drop - Level 3
+                // Clear any leftover item lists in classifications UI
+                document.getElementById('list-beku').innerHTML = '';
+                document.getElementById('list-sedimen').innerHTML = '';
+                document.getElementById('list-metamorf').innerHTML = '';
+                GameState.lvl3CorrectCount = 0;
+                
+                loadDragDropItem(0);
+            } else if (GameState.currentLevel === 4) {
+                // Case Studies - Level 4
+                const qData = level4Questions[qIndex];
+                document.getElementById('question-text').innerText = qData.q;
+                
+                GameState.timeLeft = 20;
+                startTimer();
+
+                const optsContainer = document.getElementById('options-container');
+                optsContainer.innerHTML = '';
+                qData.options.forEach((opt, idx) => {
+                    optsContainer.innerHTML += `
+                        <button onclick="checkCaseStudyAnswer(${idx})" id="opt-${idx}" class="text-left bg-white hover:bg-amber-50 active:scale-[0.98] text-gray-800 font-semibold p-4 rounded-2xl border-2 border-gray-100 transition duration-200 flex items-center gap-3">
+                            <span class="text-xs md:text-sm flex-grow">${opt}</span>
+                        </button>
+                    `;
+                });
+            }
+        }
+    </script>
+
+    <script>
+        function startTimer() {
+            updateTimerDisplay();
+            GameState.timerInterval = setInterval(() => {
+                GameState.timeLeft--;
+                updateTimerDisplay();
+
+                // Alert Sound Ticking when time limit near
+                if (GameState.currentLevel === 4 && GameState.timeLeft <= 6 && GameState.timeLeft > 0) {
+                    AudioEngine.playTense();
+                }
+
+                if (GameState.timeLeft <= 0) {
+                    clearInterval(GameState.timerInterval);
+                    handleTimeOut();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const bar = document.getElementById('timer-bar');
+            const txt = document.getElementById('timer-text');
+            const maxSeconds = GameState.currentLevel === 1 ? 60 : (GameState.currentLevel === 2 ? 30 : 20);
+            const percentage = (GameState.timeLeft / maxSeconds) * 100;
+            
+            bar.style.width = `${percentage}%`;
+            txt.innerText = `${GameState.timeLeft} Detik`;
+
+            // Change color warning
+            if (GameState.timeLeft <= 6) {
+                bar.className = "bg-red-500 h-full transition-all duration-1000 animate-pulse";
+                txt.className = "font-bold text-red-600 animate-pulse";
+            } else {
+                bar.className = "bg-emerald-500 h-full transition-all duration-1000";
+                txt.className = "font-bold text-gray-700";
+            }
+        }
+
+        function handleTimeOut() {
+            GameState.isAnswered = true;
+            AudioEngine.playFail();
+            
+            // Show feedback
+            if (GameState.currentLevel === 1 || GameState.currentLevel === 4) {
+                const correctIdx = GameState.currentLevel === 1 ? level1Questions[GameState.currentQuestionIndex].ansIndex : level4Questions[GameState.currentQuestionIndex].ansIndex;
+                const correctButton = document.getElementById(`opt-${correctIdx}`);
+                if (correctButton) {
+                    correctButton.className += " border-emerald-500 bg-emerald-100 text-emerald-900";
+                }
+                alertBox("Waktu Habis! Kamu tidak memperoleh poin untuk soal ini.");
+            } else if (GameState.currentLevel === 2) {
+                alertBox("Waktu Habis! Jawaban yang benar tidak terisi.");
+            }
+
+            document.getElementById('next-question-btn').classList.remove('hidden');
+        }
+
+        function checkMCQAnswer(selectedIdx) {
+            if (GameState.isAnswered) return;
+            GameState.isAnswered = true;
+            clearInterval(GameState.timerInterval);
+
+            const qData = level1Questions[GameState.currentQuestionIndex];
+            const isCorrect = selectedIdx === qData.ansIndex;
+
+            const selectedBtn = document.getElementById(`opt-${selectedIdx}`);
+            
+            if (isCorrect) {
+                selectedBtn.className = "text-left bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-semibold p-4 rounded-2xl border-4 border-emerald-500 transition duration-200 flex items-center gap-3 shadow-lg";
+                AudioEngine.playSuccess();
+                GameState.score += 10; // 10 points per MCQ
+                document.getElementById('gameplay-score').innerText = GameState.score;
+            } else {
+                selectedBtn.className = "text-left bg-rose-100 hover:bg-rose-200 text-rose-900 font-semibold p-4 rounded-2xl border-4 border-rose-500 transition duration-200 flex items-center gap-3 shadow-md";
+                
+                // Show Correct Answer
+                const correctBtn = document.getElementById(`opt-${qData.ansIndex}`);
+                correctBtn.className = "text-left bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-semibold p-4 rounded-2xl border-4 border-emerald-400/80 transition duration-200 flex items-center gap-3";
+                AudioEngine.playFail();
+            }
+
+            document.getElementById('next-question-btn').classList.remove('hidden');
+        }
+    </script>
+
+    <script>
+        function checkTFAnswer(selectedBool) {
+            if (GameState.isAnswered) return;
+            GameState.isAnswered = true;
+            clearInterval(GameState.timerInterval);
+
+            const qData = level2Questions[GameState.currentQuestionIndex];
+            const isCorrect = selectedBool === qData.ans;
+
+            const trueBtn = document.getElementById('opt-true');
+            const falseBtn = document.getElementById('opt-false');
+
+            if (isCorrect) {
+                AudioEngine.playSuccess();
+                GameState.score += 15; // 15 points per T/F correct
+                document.getElementById('gameplay-score').innerText = GameState.score;
+                
+                if (selectedBool) {
+                    trueBtn.className += " ring-4 ring-emerald-500 bg-emerald-200";
+                } else {
+                    falseBtn.className += " ring-4 ring-rose-500 bg-rose-200";
+                }
+            } else {
+                AudioEngine.playFail();
+                if (selectedBool) {
+                    trueBtn.className += " opacity-50 border-rose-400 ring-2 ring-rose-300";
+                    falseBtn.className += " ring-4 ring-emerald-500 bg-emerald-100";
+                } else {
+                    falseBtn.className += " opacity-50 border-rose-400 ring-2 ring-rose-300";
+                    trueBtn.className += " ring-4 ring-emerald-500 bg-emerald-100";
+                }
+            }
+
+            document.getElementById('next-question-btn').classList.remove('hidden');
+        }
+
+        function checkCaseStudyAnswer(selectedIdx) {
+            if (GameState.isAnswered) return;
+            GameState.isAnswered = true;
+            clearInterval(GameState.timerInterval);
+
+            const qData = level4Questions[GameState.currentQuestionIndex];
+            const isCorrect = selectedIdx === qData.ansIndex;
+
+            const selectedBtn = document.getElementById(`opt-${selectedIdx}`);
+            
+            if (isCorrect) {
+                selectedBtn.className = "text-left bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-semibold p-4 rounded-2xl border-4 border-emerald-500 transition duration-200 flex items-center gap-3 shadow-lg";
+                AudioEngine.playSuccess();
+                GameState.score += 25; // 25 points per case study correct
+                document.getElementById('gameplay-score').innerText = GameState.score;
+            } else {
+                selectedBtn.className = "text-left bg-rose-100 hover:bg-rose-200 text-rose-900 font-semibold p-4 rounded-2xl border-4 border-rose-500 transition duration-200 flex items-center gap-3 shadow-md";
+                
+                // Show Correct Answer
+                const correctBtn = document.getElementById(`opt-${qData.ansIndex}`);
+                correctBtn.className = "text-left bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-semibold p-4 rounded-2xl border-4 border-emerald-400/80 transition duration-200 flex items-center gap-3";
+                AudioEngine.playFail();
+            }
+
+            document.getElementById('next-question-btn').classList.remove('hidden');
+        }
+    </script>
+
+    <script>
+        function loadDragDropItem(index) {
+            if (index >= GameState.lvl3TotalItems) {
+                // Done with Level 3!
+                endLevelSession();
+                return;
+            }
+
+            GameState.currentQuestionIndex = index;
+            document.getElementById('current-q-index').innerText = index + 1;
+
+            const itemData = level3Data[index];
+            const activeItem = document.getElementById('active-drag-item');
+            
+            activeItem.innerText = itemData.name;
+            activeItem.className = "bg-amber-100 border-4 border-amber-600 text-amber-900 font-header font-bold text-lg px-8 py-4 rounded-2xl cursor-grab active:cursor-grabbing shadow-lg animate-bounce inline-block";
+            
+            // Storing reference in Global Window context for touch-click matching
+            window.activeDragDropItemValue = itemData;
+        }
+
+        // Drag functions
+        function allowDrop(ev) {
+            ev.preventDefault();
+        }
+
+        function dragItem(ev) {
+            ev.dataTransfer.setData("text", window.activeDragDropItemValue.type);
+        }
+
+        function dropItem(ev, droppedCategory) {
+            ev.preventDefault();
+            evaluateMatching(droppedCategory);
+        }
+
+        // Click-based fallback for mobiles/tablets
+        function clickDropZone(clickedCategory) {
+            evaluateMatching(clickedCategory);
+        }
+
+        function evaluateMatching(category) {
+            const item = window.activeDragDropItemValue;
+            if (!item) return;
+
+            const isCorrect = item.type === category;
+            
+            // Add visual item card to completed zone
+            const listId = `list-${category.toLowerCase()}`;
+            const targetList = document.getElementById(listId);
+            
+            if (isCorrect) {
+                AudioEngine.playSuccess();
+                GameState.score += 20; // 20 points per match
+                document.getElementById('gameplay-score').innerText = GameState.score;
+                
+                targetList.innerHTML += `
+                    <span class="bg-emerald-500 text-white px-2 py-1 rounded-md text-xs border border-emerald-400 shadow-sm animate-ping" style="animation-iteration-count: 1;">
+                        <i class="fa-solid fa-check"></i> ${item.name}
+                    </span>
+                `;
+            } else {
+                AudioEngine.playFail();
+                // Add incorrect warning item in red
+                targetList.innerHTML += `
+                    <span class="bg-rose-500 text-white px-2 py-1 rounded-md text-xs border border-rose-400 shadow-sm animate-pulse">
+                        <i class="fa-solid fa-xmark"></i> ${item.name}
+                    </span>
+                `;
+            }
+
+            // Move onto next item
+            setTimeout(() => {
+                loadDragDropItem(GameState.currentQuestionIndex + 1);
+            }, 800);
+        }
+    </script>
+
+    <script>
+        function nextQuestion() {
+            AudioEngine.playClick();
+            
+            const maxQ = GameState.currentLevel === 1 ? 15 : 10;
+            if (GameState.currentQuestionIndex + 1 < maxQ) {
+                GameState.currentQuestionIndex++;
+                loadQuestion();
+            } else {
+                // Done with level!
+                endLevelSession();
+            }
+        }
+
+        function abortGameplay() {
+            clearInterval(GameState.timerInterval);
+            AudioEngine.playClick();
+            showPage('page-level-select');
+        }
+
+        function endLevelSession() {
+            clearInterval(GameState.timerInterval);
+            
+            // Save level scores
+            GameState.levelScores[GameState.currentLevel] = GameState.score;
+
+            // Unlock next level if criteria met
+            if (GameState.currentLevel === 1 && !GameState.unlockedLevels.includes(2)) {
+                GameState.unlockedLevels.push(2);
+            } else if (GameState.currentLevel === 2 && !GameState.unlockedLevels.includes(3)) {
+                GameState.unlockedLevels.push(3);
+            } else if (GameState.currentLevel === 3 && !GameState.unlockedLevels.includes(4)) {
+                GameState.unlockedLevels.push(4);
+            }
+
+            // Save automatically to persistent Teacher Portal (Canva Sheet simulator)
+            saveToTeacherSheet();
+
+            // Redirect to appropriate completed page
+            if (GameState.currentLevel === 4) {
+                // Final Game Over / Completed Trophy Screen
+                showPage('page-game-complete');
+                const finalTotal = GameState.levelScores[1] + GameState.levelScores[2] + GameState.levelScores[3] + GameState.levelScores[4];
+                document.getElementById('final-total-score').innerText = finalTotal;
+                AudioEngine.playSuccess();
+            } else {
+                // Mid level Completed
+                showPage('page-level-complete');
+                document.getElementById('finish-student-name').innerText = GameState.studentName || "Petualang";
+                
+                const maxPossible = GameState.currentLevel === 1 ? 150 : (GameState.currentLevel === 2 ? 150 : 300);
+                document.getElementById('finish-level-score').innerText = `${GameState.score} / ${maxPossible} Poin`;
+                
+                // Stars logic
+                const percent = (GameState.score / maxPossible) * 100;
+                const star1 = document.getElementById('star-1');
+                const star2 = document.getElementById('star-2');
+                const star3 = document.getElementById('star-3');
+
+                star1.className = "fa-solid fa-star text-4xl text-gray-300";
+                star2.className = "fa-solid fa-star text-5xl text-gray-300 transform scale-110";
+                star3.className = "fa-solid fa-star text-4xl text-gray-300";
+
+                setTimeout(() => {
+                    if (percent >= 30) star1.className = "fa-solid fa-star text-4xl text-yellow-400 animate-bounce";
+                }, 400);
+                setTimeout(() => {
+                    if (percent >= 60) star2.className = "fa-solid fa-star text-5xl text-yellow-400 transform scale-110 animate-bounce";
+                }, 800);
+                setTimeout(() => {
+                    if (percent >= 85) star3.className = "fa-solid fa-star text-4xl text-yellow-400 animate-bounce";
+                }, 1200);
+
+                triggerConfetti();
+                AudioEngine.playSuccess();
+            }
+        }
+
+        function goToLevelSelection() {
+            AudioEngine.playClick();
+            showPage('page-level-select');
+            updateLevelMapButtons();
+        }
+
+        function restartFullGame() {
+            AudioEngine.playClick();
+            GameState.currentLevel = 1;
+            GameState.score = 0;
+            GameState.levelScores = { 1: 0, 2: 0, 3: 0, 4: 0 };
+            GameState.unlockedLevels = [1];
+            showPage('page-level-select');
+            updateLevelMapButtons();
+        }
+    </script>
+
+    <script>
+        function saveToTeacherSheet() {
+            const student = GameState.studentName || "Siswa Rahasia";
+            const currentData = JSON.parse(localStorage.getItem('rock_cycle_sheet_records') || '[]');
+            
+            // Check if student already exists in record
+            let existingIdx = currentData.findIndex(item => item.name.toLowerCase() === student.toLowerCase());
+            
+            if (existingIdx !== -1) {
+                // Update score
+                currentData[existingIdx].lvl1 = Math.max(currentData[existingIdx].lvl1 || 0, GameState.levelScores[1]);
+                currentData[existingIdx].lvl2 = Math.max(currentData[existingIdx].lvl2 || 0, GameState.levelScores[2]);
+                currentData[existingIdx].lvl3 = Math.max(currentData[existingIdx].lvl3 || 0, GameState.levelScores[3]);
+                currentData[existingIdx].lvl4 = Math.max(currentData[existingIdx].lvl4 || 0, GameState.levelScores[4]);
+                currentData[existingIdx].total = currentData[existingIdx].lvl1 + currentData[existingIdx].lvl2 + currentData[existingIdx].lvl3 + currentData[existingIdx].lvl4;
+                currentData[existingIdx].lastPlayed = new Date().toLocaleString('id-ID');
+            } else {
+                // Create new record
+                currentData.push({
+                    name: student,
+                    lvl1: GameState.levelScores[1] || 0,
+                    lvl2: GameState.levelScores[2] || 0,
+                    lvl3: GameState.levelScores[3] || 0,
+                    lvl4: GameState.levelScores[4] || 0,
+                    total: (GameState.levelScores[1] || 0) + (GameState.levelScores[2] || 0) + (GameState.levelScores[3] || 0) + (GameState.levelScores[4] || 0),
+                    lastPlayed: new Date().toLocaleString('id-ID')
+                });
+            }
+
+            localStorage.setItem('rock_cycle_sheet_records', JSON.stringify(currentData));
+            renderTeacherDashboard();
+        }
+
+        function renderTeacherDashboard() {
+            const currentData = JSON.parse(localStorage.getItem('rock_cycle_sheet_records') || '[]');
+            const rowsContainer = document.getElementById('teacher-data-rows');
+            
+            if (currentData.length === 0) {
+                rowsContainer.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="p-6 text-center text-gray-500 italic">Belum ada data siswa yang terekam. Mainkan level game sampai selesai untuk memunculkan rekap!</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // Sort by total score descending
+            currentData.sort((a,b) => b.total - a.total);
+
+            rowsContainer.innerHTML = '';
+            currentData.forEach((row, idx) => {
+                rowsContainer.innerHTML += `
+                    <tr class="hover:bg-amber-50/50 transition duration-150">
+                        <td class="p-4 font-bold text-gray-600">${idx + 1}</td>
+                        <td class="p-4 font-semibold text-gray-800">${row.name}</td>
+                        <td class="p-4 text-center text-emerald-600 font-bold">${row.lvl1}</td>
+                        <td class="p-4 text-center text-sky-600 font-bold">${row.lvl2}</td>
+                        <td class="p-4 text-center text-rose-600 font-bold">${row.lvl3}</td>
+                        <td class="p-4 text-center text-amber-600 font-bold">${row.lvl4}</td>
+                        <td class="p-4 text-right text-emerald-900 font-bold text-base bg-emerald-50/30">${row.total}</td>
+                        <td class="p-4 text-center">
+                            <button onclick="deleteSingleStudent('${row.name}')" class="text-rose-600 hover:text-rose-900 transition text-sm px-2 py-1 rounded hover:bg-rose-50" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function deleteSingleStudent(name) {
+            if (confirm(`Apakah Anda yakin ingin menghapus data nilai atas nama "${name}"?`)) {
+                let currentData = JSON.parse(localStorage.getItem('rock_cycle_sheet_records') || '[]');
+                currentData = currentData.filter(item => item.name.toLowerCase() !== name.toLowerCase());
+                localStorage.setItem('rock_cycle_sheet_records', JSON.stringify(currentData));
+                renderTeacherDashboard();
+                AudioEngine.playClick();
+            }
+        }
+
+        function clearSavedScores() {
+            if (confirm("⚠️ Peringatan: Tindakan ini akan menghapus semua rekaman nilai siswa dari perangkat ini secara permanen. Lanjutkan?")) {
+                localStorage.removeItem('rock_cycle_sheet_records');
+                renderTeacherDashboard();
+                AudioEngine.playClick();
+            }
+        }
+
+        function openTeacherDashboard() {
+            AudioEngine.playClick();
+            showPage('teacher-portal');
+        }
+
+        function closeTeacherDashboard() {
+            AudioEngine.playClick();
+            showPage('page-opening');
+        }
+
+        function exportToCSV() {
+            AudioEngine.playClick();
+            const currentData = JSON.parse(localStorage.getItem('rock_cycle_sheet_records') || '[]');
+            if (currentData.length === 0) {
+                alertBox("Tidak ada data untuk diekspor!");
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "No,Nama Siswa,Skor Lvl 1,Skor Lvl 2,Skor Lvl 3,Skor Lvl 4,Total Skor,Waktu Bermain\n";
+            
+            currentData.forEach((row, idx) => {
+                csvContent += `${idx + 1},"${row.name}",${row.lvl1},${row.lvl2},${row.lvl3},${row.lvl4},${row.total},"${row.lastPlayed}"\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Rekap_Nilai_RockCycleAdventure_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function mockCanvaLink() {
+            AudioEngine.playClick();
+            const dummyUrl = "https://www.canva.com/design/DAF-example-sheet-link/view";
+            
+            // Clipboard copy implementation compatible with iframe sandboxing
+            const tempInput = document.createElement('input');
+            tempInput.value = dummyUrl;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            alertBox("Tautan integrasi Canva Sheet / Laporan Guru disalin ke clipboard! Bagikan tautan ini di platform pembelajaran kelas Anda.");
+        }
+
+        function shareGameResult() {
+            AudioEngine.playClick();
+            const finalTotal = GameState.levelScores[1] + GameState.levelScores[2] + GameState.levelScores[3] + GameState.levelScores[4];
+            const text = `Saya berhasil menyelesaikan petualangan geologi 'ROCK CYCLE ADVENTURE' dengan total skor: ${finalTotal}! Belajar geografi batuan jadi sangat menyenangkan!`;
+            
+            const tempInput = document.createElement('input');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            alertBox("Prestasi petualangan geologimu telah disalin! Silakan tempel (paste) untuk dibagikan ke WhatsApp Group kelas!");
+        }
+    </script>
+
+    <script>
+        // Simple HTML5 Confetti Generator for Level Complete Visual Polish
+        function triggerConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Adjust canvas size
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+
+            const particles = [];
+            const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6'];
+
+            for (let i = 0; i < 100; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    r: Math.random() * 6 + 4,
+                    d: Math.random() * canvas.height,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    tilt: Math.random() * 10 - 5,
+                    tiltAngleIncremental: Math.random() * 0.07 + 0.02,
+                    tiltAngle: 0
+                });
+            }
+
+            let animationFrameId;
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                particles.forEach((p, idx) => {
+                    p.tiltAngle += p.tiltAngleIncremental;
+                    p.y += (Math.cos(p.d) + 3 + p.r / 2) / 2;
+                    p.x += Math.sin(p.tiltAngle);
+                    p.tilt = Math.sin(p.tiltAngle - idx/3) * 15;
+
+                    ctx.beginPath();
+                    ctx.lineWidth = p.r;
+                    ctx.strokeStyle = p.color;
+                    ctx.moveTo(p.x + p.tilt + p.r/2, p.y);
+                    ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r/2);
+                    ctx.stroke();
+                });
+
+                // Loop if particles still visible
+                const remaining = particles.filter(p => p.y < canvas.height);
+                if (remaining.length > 0) {
+                    animationFrameId = requestAnimationFrame(draw);
+                }
+            }
+
+            draw();
+
+            // Auto clean up and stop after 6 seconds to save system resource
+            setTimeout(() => {
+                cancelAnimationFrame(animationFrameId);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }, 6000);
+        }
+    </script>
+</body>
+</html>
